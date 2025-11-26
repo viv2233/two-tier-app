@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  # --- 1. Web Application Service (The App Tier) ---
+  web:
+    build: . # Build the image using the Dockerfile in the current directory
+    container_name: flask_web_app
+    ports:
+      - "5000:5000" # Map host port 5000 to container port 5000
+    depends_on:
+      - db # Ensure the database container starts before the web app
+    environment:
+      # Pass DB connection secrets to the app container
+      # The host here is the service name 'db' defined below
+      - POSTGRES_USER=appuser
+      - POSTGRES_PASSWORD=strongpassword
+      - POSTGRES_DB=appdb
+      - DB_HOST=db 
+    # Mount the current directory for live development (optional but useful)
+    volumes:
+      - .:/app
+
+  # --- 2. Database Service (The Data Tier) ---
+  db:
+    image: postgres:15-alpine # Use a lightweight official Postgres image
+    container_name: postgres_db
+    # Environment variables for the Postgres image to automatically create
+    # the database and user on startup. These MUST match the values in app.py
+    environment:
+      - POSTGRES_USER=appuser
+      - POSTGRES_PASSWORD=strongpassword
+      - POSTGRES_DB=appdb
+    # Port mapping is optional, only needed if you want to connect to the DB
+    # directly from your host machine (e.g., using PgAdmin or DBeaver).
+    # We map 5432:5432 (Host Port: Container Port)
+    ports:
+      - "5432:5432"
+    volumes:
+      # This creates a named volume to ensure your data persists even if the container is recreated
+      - postgres_data:/var/lib/postgresql/data
+
+# Define the named volume for persistent data storage
+volumes:
+  postgres_data:
